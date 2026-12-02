@@ -27,23 +27,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int tab = 0;
   @override
   Widget build(BuildContext context) {
-    final call =
-        ref.watch(callProvider).value ??
-        ref.read(controllerProvider).calls.snapshot;
     return AppPage(
       body: IndexedStack(index: tab, children: const [HomePanel(), MePanel()]),
       bottomBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (call.active)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: AppButton(
-                plain: true,
-                onPressed: () => context.push('/call'),
-                child: Text(context.s.returnToCall),
-              ),
-            ),
           LayoutBuilder(
             builder: (context, constraints) {
               final large = MediaQuery.textScalerOf(context).scale(1) > 1.5;

@@ -34,8 +34,32 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     super.dispose();
   }
 
+  void _minimize() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    final page = _buildPage(context);
+    if (router == null) return page;
+    return PopScope(
+      key: const Key('call-page'),
+      // Keep native iOS swipe-back when a previous route exists. A deep-linked
+      // root call instead returns home rather than closing the application.
+      canPop: router.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _minimize();
+      },
+      child: page,
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final s = context.s, coordinator = ref.read(controllerProvider).calls;
     final call = ref.watch(callProvider).value ?? coordinator.snapshot;
     final preparing =
@@ -208,7 +232,14 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                                 running:
                                     call.active &&
                                     call.controlReady &&
-                                    call.phase != CallPhase.ending,
+                                    call.phase != CallPhase.ending &&
+                                    ((ModalRoute.of(context)?.isCurrent ??
+                                            true) ||
+                                        GoRouter.maybeOf(context)
+                                                ?.state
+                                                .uri
+                                                .path ==
+                                            '/call'),
                               ),
                             ],
                           ),
@@ -461,10 +492,23 @@ class _CallBackdrop extends StatelessWidget {
   final RtcSession? session;
   final bool preparing;
   @override
-  Widget build(BuildContext context) => Stack(
+  Widget build(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return _content(context, visible: true);
+    return ListenableBuilder(
+      listenable: router.routerDelegate,
+      builder: (context, _) =>
+          _content(context, visible: router.state.uri.path == '/call'),
+    );
+  }
+
+  Widget _content(BuildContext context, {required bool visible}) => Stack(
     fit: StackFit.expand,
     children: [
-      if (call.video != null && call.active && call.phase != CallPhase.ending)
+      if (call.video != null &&
+          call.active &&
+          call.phase != CallPhase.ending &&
+          visible)
         RtcVideoSurface(
           key: ValueKey('${call.video!.roomId}:${call.video!.uid}'),
           session: session,

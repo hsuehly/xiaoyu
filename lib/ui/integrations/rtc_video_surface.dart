@@ -25,6 +25,24 @@ class _RtcVideoSurfaceState extends State<RtcVideoSurface> {
   @override
   void initState() {
     super.initState();
+    _bind();
+  }
+
+  @override
+  void didUpdateWidget(covariant RtcVideoSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.session, widget.session) ||
+        oldWidget.video.roomId != widget.video.roomId ||
+        oldWidget.video.uid != widget.video.uid) {
+      _bind();
+    }
+  }
+
+  void _bind() {
+    // AgoraVideoView owns render attachment/detachment. The controller is only
+    // configuration (its dispose is a no-op in SDK 6.6.4); never release the
+    // application's shared engine from a presentation surface.
+    _controller = null;
     final session = widget.session;
     if (session is AgoraRtcSession && session.engine != null) {
       _controller = VideoViewController.remote(
@@ -33,6 +51,9 @@ class _RtcVideoSurfaceState extends State<RtcVideoSurface> {
         canvas: VideoCanvas(
           uid: widget.video.uid,
           renderMode: RenderModeType.renderModeHidden,
+          // A departing route detaches its own view asynchronously. Adding the
+          // new renderer prevents its teardown from replacing the small window.
+          setupMode: VideoViewSetupMode.videoViewSetupAdd,
         ),
         connection: RtcConnection(channelId: widget.video.roomId),
       );
@@ -42,5 +63,5 @@ class _RtcVideoSurfaceState extends State<RtcVideoSurface> {
   @override
   Widget build(BuildContext context) => _controller == null
       ? const SizedBox.expand()
-      : AgoraVideoView(controller: _controller!);
+      : AgoraVideoView(key: ObjectKey(_controller), controller: _controller!);
 }

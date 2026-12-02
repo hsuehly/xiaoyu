@@ -649,10 +649,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(rtc.playbackMuted, isFalse);
       expect(tester.state(find.byType(RtcVideoSurface)), same(videoState));
-      container.read(routerProvider).go('/');
-      await tester.pumpAndSettle();
-      unawaited(container.read(routerProvider).push('/call'));
-      await tester.pumpAndSettle();
+      final miniCallId = coordinator.snapshot.callId;
+      for (var i = 0; i < 3; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/');
+        expect(find.byKey(const Key('call-mini-window')), findsOneWidget);
+        expect(find.byType(RtcVideoSurface), findsOneWidget);
+        expect(coordinator.snapshot.callId, miniCallId);
+        expect(live.creates, 1);
+        expect(rtc.joins, 1);
+        expect(rtc.disposals, 0);
+        expect(rtc.muted, isFalse);
+        if (i == 0) {
+          await capture('call-mini-window');
+          await tester.drag(
+            find.byKey(const Key('call-mini-window')),
+            const Offset(-250, 120),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getTopLeft(find.byKey(const Key('call-mini-window'))).dx,
+            12,
+          );
+          await capture('call-mini-dragged');
+        }
+        await tester.tap(find.byKey(const Key('call-mini-restore')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/call');
+        expect(find.byKey(const Key('call-mini-window')), findsNothing);
+        expect(find.byType(RtcVideoSurface), findsOneWidget);
+      }
       await tester.tap(find.byKey(const Key('end-call')));
       await tester.pumpAndSettle();
       expect(
@@ -704,6 +731,7 @@ void main() {
         'microphoneStatus': status.name,
         'loadingDismissedAfterFrame': true,
         'videoRetainedAcrossLoading': true,
+        'appMiniWindowCompleted': true,
         'sqliteReopened': true,
         'photoPreparedBeforeSubmit': preparedPhoto.avatarId,
         'photoUploadCount': avatarUploads,

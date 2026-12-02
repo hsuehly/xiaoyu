@@ -8,6 +8,7 @@ import '../domain/models.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../presentation/avatar_status_sync.dart';
 import '../ui/screens.dart';
+import '../ui/call_mini_window.dart';
 import '../ui/core/design.dart';
 import 'runtime.dart';
 
@@ -187,7 +188,13 @@ class _XiaoyuAppState extends ConsumerState<XiaoyuApp>
       theme: XiaoyuDesign.theme,
       builder: (context, child) => TooltipVisibility(
         visible: false,
-        child: child ?? const SizedBox.shrink(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            child ?? const SizedBox.shrink(),
+            CallMiniWindowLayer(router: ref.read(routerProvider)),
+          ],
+        ),
       ),
     );
   }

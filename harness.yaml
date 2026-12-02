@@ -29,6 +29,7 @@ required_tests:
   - test/ui/glass_interaction_test.dart
   - test/ui/call_composer_test.dart
   - test/ui/call_duration_test.dart
+  - test/ui/call_mini_window_test.dart
   - test/ui/avatar_status_sync_test.dart
   - test/presentation/avatar_status_sync_test.dart
   - test/data/character_preparation_test.dart

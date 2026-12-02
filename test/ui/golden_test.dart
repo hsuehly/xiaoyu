@@ -20,6 +20,7 @@ void main() {
     'voices': '/',
     'connecting': '/call',
     'call': '/call',
+    'call_mini': '/call',
     'call_composer': '/call',
     'call_food': '/call',
   };
@@ -73,6 +74,10 @@ void main() {
           await tester.tap(find.byKey(const Key('choose-voice')));
           await tester.pumpAndSettle();
         }
+        if (page == 'call_mini') {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
         if (page == 'call_composer' || page == 'call_food') {
           await tester.tap(find.byKey(const Key('open-call-composer')));
           await tester.pumpAndSettle();
@@ -93,7 +98,13 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       });
     }
-    for (final page in ['editor', 'call', 'call_composer', 'call_food']) {
+    for (final page in [
+      'editor',
+      'call',
+      'call_mini',
+      'call_composer',
+      'call_food',
+    ]) {
       testWidgets('golden small large text $platform $page', (tester) async {
         debugDefaultTargetPlatformOverride = platform;
         tester.view.devicePixelRatio = 1;
@@ -116,6 +127,10 @@ void main() {
           route: page == 'editor' ? '/edit/fixture-character' : '/call',
         );
         await tester.pumpAndSettle();
+        if (page == 'call_mini') {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
         if (page == 'call_composer' || page == 'call_food') {
           await tester.tap(find.byKey(const Key('open-call-composer')));
           await tester.pumpAndSettle();

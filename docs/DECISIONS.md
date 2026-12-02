@@ -314,3 +314,15 @@ Character 在既有 config JSON 增加 voiceProvider，旧记录默认为 qwen_o
 
 
 按用户要求，将 Android 与 iOS 发布合并为一个 Mobile release 工作流。共享任务输出同一版本、标签和安装包文件名，逻辑检查只执行一次；Linux APK 与 macOS 未签名 IPA 并行构建，唯一发布任务依赖两端成功，收集两份安装包并生成联合 SHA256SUMS，再发布同一 Release。任一端失败不执行发布，重试同次运行复用标签。保留原 android-release.yml 路径及运行编号连续性，避免新工作流重置 Android 版本码；删除独立 iOS 工作流。替代方案：仅把两个独立发布任务放入同一 YAML 仍会创建两个 Release；复用标签但由两端分别公开会暴露暂缺另一端附件的版本。因此采用唯一汇总发布任务。来源：[GitHub Actions 工作流依赖语法](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idneeds)。继续只发布 ARM64 APK、未签名 IPA，GitHub 不运行 UI 测试。
+
+## 2026-11-26：应用内通话小窗
+
+用户进一步要求小窗与应用现有外观一致：媒体铺满 24 点圆角窗口，名称、状态和挂断叠放在画面底部，去掉独立的实心黑色信息栏。渐变仅用于文字可读性，挂断复用现有 AppIconButton 的 easy 公开 Lens 圆形危险操作样式；不新增依赖或媒体资源。底部高度随字体缩放且受小窗约束，拖动仍保留稳定媒体 child。回归检查媒体覆盖整个小窗、按钮位于画面底部、名称可恢复以及原有重复返回/恢复、取消和挂断的资源计数。
+
+按用户确认先实现应用内小窗，不接系统 PiP、不申请悬浮窗权限、不改变后台/锁屏主动结束策略。使用 MaterialApp.router builder 的独立全局展示层，监听必要通话字段与路由变化，替代仅首页可见的返回通话按钮。原 CallCoordinator 继续独占 live、信令与 RTC 引擎；返回和恢复仅改变路由，挂断仍调用原结束与平台核对流程。连接中也可返回、取消后仍处理晚到 live。
+
+小窗使用 Flutter Material 卡片、InkWell 与手势布局；最小化玻璃按钮使用既有 easy 公开组件，不新增依赖或原生桥接。位置更新只重建定位子树，视频卡作为稳定 child；依据可用窗口、安全区和键盘范围限制位置，拖动结束吸附左右边缘。隐藏的通话路由停止计时展示并卸载视频渲染，避免保留不可见渲染。相比仅在首页放卡片，此方案覆盖设置、历史及编辑等路由；相比系统 PiP，本次不改变产品前台通话范围。
+
+已检查安装的 Agora 6.6.4 官方包：VideoViewController.dispose 是空实现，AgoraVideoView 拥有 texture/platform render 的解绑与释放；因此适配组件不重复 disposeRender，更不会释放借用的 RtcEngine。视频来源变化时更换配置控制器，SDK 子视图重新挂载；VideoCanvas 使用 videoViewSetupAdd，旧视图异步退出时只解绑自己的 render，避免 replace 影响新小窗。来源：[Agora 6.6.4 发布包](https://pub.dev/packages/agora_rtc_engine/versions/6.6.4)、公开 VideoCanvas/VideoViewSetupMode API，以及包内 video_view_controller_impl.dart、agora_video_view_impl.dart。Dart MCP 当前工具目录未提供 read_package_uris / rip_grep_packages，使用文件读取工具核对本机发布包源码，不伪造 MCP 证据。
+
+新增小窗行为回归并纳入 required_tests：重复返回/恢复仅创建一次 live、仅入会一次、挂断一次；拖动不重建视频或设置页、键盘与大字号布局、后台结束、准备期取消及晚到清理。宿主假 RTC 只证明 Flutter 层与业务命令路径，不代表真实 SDK 渲染切换无黑屏、无泄漏；真实媒体及视觉效果仍需双端设备验证，不创建收费会话作为自动验收。
